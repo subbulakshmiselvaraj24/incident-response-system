@@ -1,0 +1,293 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Incident Response System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            margin: 0;
+        }
+
+        header {
+            background: #123456;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .container {
+            width: 90%;
+            margin: 20px auto;
+        }
+
+        .box {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 15px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .delete {
+            background: red;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            background: #123456;
+            color: white;
+        }
+
+        h2 {
+            color: #123456;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Incident Response Management System</h1>
+    <p>Manage and Monitor Security Incidents</p>
+</header>
+
+<div class="container">
+
+    <!-- DASHBOARD -->
+
+    <div class="box">
+        <h2>Dashboard</h2>
+
+        <h3>Total Incidents: <span id="total">0</span></h3>
+        <h3>Open Incidents: <span id="open">0</span></h3>
+        <h3>Resolved Incidents: <span id="resolved">0</span></h3>
+    </div>
+
+    <!-- ADD INCIDENT -->
+
+    <div class="box">
+        <h2>Report New Incident</h2>
+
+        <form id="incidentForm">
+
+            <label>Incident Title</label>
+            <input type="text" id="title" required>
+
+            <label>Incident Type</label>
+            <select id="type" required>
+                <option value="">Select Type</option>
+                <option>Phishing</option>
+                <option>Malware</option>
+                <option>Data Breach</option>
+                <option>Unauthorized Access</option>
+                <option>Network Attack</option>
+            </select>
+
+            <label>Severity</label>
+            <select id="severity" required>
+                <option value="">Select Severity</option>
+                <option>High</option>
+                <option>Medium</option>
+                <option>Low</option>
+            </select>
+
+            <label>Description</label>
+            <textarea id="description" required></textarea>
+
+            <button type="submit">Submit Incident</button>
+
+        </form>
+    </div>
+
+    <!-- INCIDENT LIST -->
+
+    <div class="box">
+        <h2>Incident Records</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="incidentList"></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+
+    let incidents = JSON.parse(
+        localStorage.getItem("incidents") || "[]"
+    );
+
+    // Add incident
+
+    document.getElementById("incidentForm")
+    .addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        let incident = {
+            id: Date.now(),
+            title: document.getElementById("title").value,
+            type: document.getElementById("type").value,
+            severity: document.getElementById("severity").value,
+            description: document.getElementById("description").value,
+            status: "Open"
+        };
+
+        incidents.push(incident);
+
+        saveData();
+
+        this.reset();
+
+        alert("Incident added successfully!");
+
+    });
+
+    // Save data
+
+    function saveData() {
+
+        localStorage.setItem(
+            "incidents",
+            JSON.stringify(incidents)
+        );
+
+        displayIncidents();
+
+    }
+
+    // Display incidents
+
+    function displayIncidents() {
+
+        let list = document.getElementById("incidentList");
+
+        list.innerHTML = "";
+
+        incidents.forEach(function(i) {
+
+            list.innerHTML += `
+                <tr>
+                    <td>${i.id}</td>
+                    <td>${escapeHTML(i.title)}</td>
+                    <td>${escapeHTML(i.type)}</td>
+                    <td>${escapeHTML(i.severity)}</td>
+                    <td>
+                        <select onchange="changeStatus(${i.id}, this.value)">
+                            <option ${i.status === "Open" ? "selected" : ""}>Open</option>
+                            <option ${i.status === "Investigating" ? "selected" : ""}>Investigating</option>
+                            <option ${i.status === "Resolved" ? "selected" : ""}>Resolved</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="delete"
+                            onclick="deleteIncident(${i.id})">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+        });
+
+        // Dashboard counts
+
+        document.getElementById("total").innerText =
+            incidents.length;
+
+        document.getElementById("open").innerText =
+            incidents.filter(i => i.status === "Open").length;
+
+        document.getElementById("resolved").innerText =
+            incidents.filter(i => i.status === "Resolved").length;
+
+    }
+
+    // Escape user input
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, function(c) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            }[c];
+        });
+    }
+
+    // Update status
+
+    function changeStatus(id, status) {
+
+        let incident = incidents.find(i => i.id === id);
+
+        if (incident) {
+            incident.status = status;
+            saveData();
+        }
+
+    }
+
+    // Delete incident
+
+    function deleteIncident(id) {
+
+        if (confirm("Delete this incident?")) {
+
+            incidents = incidents.filter(i => i.id !== id);
+
+            saveData();
+
+        }
+
+    }
+
+    // Initial display
+
+    displayIncidents();
+
+</script>
+
+</body>
+</html>
