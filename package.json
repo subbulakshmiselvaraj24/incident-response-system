@@ -1,0 +1,11 @@
+{
+  "name": "incident-response-system",
+  "version": "1.0.0",
+  "description": "Simple Incident Response Management System - Node.js backend + HTML/CSS/JS frontend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["incident-response", "cybersecurity", "nodejs"],
+  "license": "MIT"
+}
